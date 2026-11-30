@@ -40,10 +40,7 @@
                 </div>
             </div>
             {% if perms.consultas.change_aplicacion %}
-            <form method="post" action="{% url 'consultas:marcar_aplicacion' aplicacion.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-primary">Marcar aplicada</button>
-            </form>
+            <a href="{% url 'consultas:marcar_aplicacion' aplicacion.pk %}" class="btn btn-sm btn-primary">Marcar aplicada</a>
             {% endif %}
         </div>
     </div>
@@ -64,7 +61,10 @@
             <tbody>
                 {% for aplicacion in ejecutadas %}
                 <tr>
-                    <td class="fw-medium">{{ aplicacion.resumen }}</td>
+                    <td>
+                        <div class="fw-medium">{{ aplicacion.resumen }}</div>
+                        {% include 'consultas/insumos_usados.html' %}
+                    </td>
                     <td class="text-muted small">
                         {{ aplicacion.ejecutada_por.get_full_name|default:aplicacion.ejecutada_por.username|default:"—" }}
                     </td>

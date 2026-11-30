@@ -33,8 +33,10 @@ def _accesos_rapidos(usuario, clinica):
     if permiso_inventario and usuario.has_perm(permiso_inventario):
         from inventario.models import Producto
         bajos = Producto.objects.filter(clinica=clinica, activo=True).con_existencia_baja().count()
-        if bajos:
-            descripcion_inventario = f'{bajos} con existencia baja'
+        vencidos = Producto.objects.filter(clinica=clinica, activo=True).con_lotes('vencido').count()
+        avisos = [texto for cuantos, texto in (
+            (bajos, f'{bajos} con existencia baja'), (vencidos, f'{vencidos} con lotes vencidos')) if cuantos]
+        descripcion_inventario = ' · '.join(avisos) or descripcion_inventario
     secciones = [
         ('Atención', [
             ('pacientes.add_persona', 'Nuevo paciente', 'Adulto o menor, con su contacto',

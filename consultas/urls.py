@@ -35,6 +35,7 @@ urlpatterns = [
     # Aplicaciones y servicios -- HU-EXP-21
     path('expediente/<int:expediente_id>/aplicaciones/', views.lista_aplicaciones, name='lista_aplicaciones'),
     path('<int:consulta_id>/aplicacion/', views.agregar_aplicacion, name='agregar_aplicacion'),
+    path('aplicaciones/', views.aplicaciones_pendientes, name='aplicaciones_pendientes'),
     path('aplicaciones/<int:aplicacion_id>/aplicar/', views.marcar_aplicacion, name='marcar_aplicacion'),
 
     # Control posterior -- HU-EXP-24

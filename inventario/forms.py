@@ -4,7 +4,7 @@ from django import forms
 from django.core.validators import MinValueValidator
 from django.utils import timezone
 
-from .models import Lote, Producto
+from .models import Lote, MovimientoInventario, Producto
 
 
 class ProductoForm(forms.ModelForm):
@@ -61,9 +61,9 @@ class ProductoForm(forms.ModelForm):
 
         nombre, presentacion = datos.get('nombre'), datos.get('presentacion', '')
         if nombre:
-            # Se compara en Python y no con __iexact: SQLite (desarrollo) solo
-            # ignora mayusculas en letras sin tilde, y "SUERO FISIOLÓGICO"
-            # pasaria como distinto de "Suero fisiológico".
+            # Se compara en Python y no con __iexact: si la base usa la
+            # configuracion regional "C", PostgreSQL no pasa a mayuscula las
+            # letras con tilde y "SUERO FISIOLÓGICO" pasaria como distinto.
             buscado = (nombre.casefold(), presentacion.casefold())
             otros = (Producto.objects.filter(clinica=self.clinica).exclude(pk=self.instance.pk)
                      .values_list('nombre', 'presentacion'))
@@ -122,3 +122,56 @@ class EntradaForm(forms.ModelForm):
         if fecha and fecha < timezone.localdate():
             raise forms.ValidationError('Este lote ya está vencido: no se puede dar entrada.')
         return fecha
+
+
+def _una_linea(texto):
+    return re.sub(r'\s+', ' ', texto or '').strip()
+
+
+class SalidaForm(forms.Form):
+    """Salida de un producto que no es por una aplicacion (INV-04)."""
+
+    cantidad = forms.IntegerField(
+        label='Cantidad que sale', min_value=1, max_value=999999,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'autofocus': True}))
+    motivo = forms.CharField(
+        label='Motivo', max_length=255, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}))
+    referencia = forms.CharField(
+        label='Referencia', max_length=100, required=False, help_text='Opcional. Factura o recibo.',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}))
+
+    def clean_motivo(self):
+        return _una_linea(self.cleaned_data['motivo'])
+
+    def clean_referencia(self):
+        return _una_linea(self.cleaned_data['referencia'])
+
+
+class AjusteForm(forms.Form):
+    """Dejar un lote en lo que realmente se conto (INV-04)."""
+
+    contado = forms.IntegerField(
+        label='Cantidad contada', min_value=0, max_value=999999,
+        help_text='Lo que hay de verdad en este lote. Pon 0 si ya no queda o se desechó.',
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'autofocus': True}))
+    motivo = forms.CharField(
+        label='Motivo', max_length=255, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}))
+    visto = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+
+    def clean_motivo(self):
+        return _una_linea(self.cleaned_data['motivo'])
+
+
+class FiltroMovimientosForm(forms.Form):
+    """Filtros del reporte de movimientos (INV-04)."""
+
+    q = forms.CharField(required=False, max_length=100)
+    tipo = forms.ChoiceField(required=False, choices=[('', 'Todos los tipos')] + MovimientoInventario.Tipo.choices)
+    desde = forms.DateField(required=False, error_messages={'invalid': 'La fecha "desde" no es válida.'})
+    hasta = forms.DateField(required=False, error_messages={'invalid': 'La fecha "hasta" no es válida.'})
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get('desde') and datos.get('hasta') and datos['desde'] > datos['hasta']:
+            self.add_error('hasta', 'La fecha "desde" no puede ser posterior a "hasta".')
+        return datos

@@ -51,6 +51,8 @@ ROLES = {
         'pacientes.view_persona', 'pacientes.add_persona', 'pacientes.change_persona',
         'consultas.view_consulta', 'consultas.add_consulta',
         'consultas.add_signosvitales', 'consultas.change_signosvitales',
+        # Ver las aplicaciones pendientes y marcarlas (INV-03), sin abrir el expediente.
+        'consultas.view_aplicacion', 'consultas.change_aplicacion',
         'inventario.view_producto',
     ],
     'Secretaria': [

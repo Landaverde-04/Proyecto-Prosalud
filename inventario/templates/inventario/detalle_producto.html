@@ -25,6 +25,11 @@
             <i class="bi bi-box-arrow-in-down"></i> Registrar entrada
         </a>
         {% endif %}
+        {% if perms.inventario.change_lote and existencia %}
+        <a href="{% url 'inventario:registrar_salida' producto.pk %}" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-2">
+            <i class="bi bi-box-arrow-up"></i> Salida
+        </a>
+        {% endif %}
     </div>
 </div>
 
@@ -77,6 +82,7 @@
                     <th class="text-end">Quedan</th>
                     <th class="text-end">De</th>
                     <th>Estado</th>
+                    {% if perms.inventario.change_lote %}<th></th>{% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -91,6 +97,9 @@
                     <td class="text-end fw-medium">{{ lote.cantidad_actual }}</td>
                     <td class="text-end text-muted">{{ lote.cantidad_inicial }}</td>
                     <td>{% include "inventario/estado_lote.html" %}</td>
+                    {% if perms.inventario.change_lote %}
+                    <td class="text-end"><a href="{% url 'inventario:ajustar_lote' lote.pk %}" class="btn btn-sm btn-outline-secondary">Ajustar</a></td>
+                    {% endif %}
                 </tr>
                 {% endfor %}
             </tbody>
@@ -114,14 +123,17 @@
     <summary class="small text-muted">Lotes agotados ({{ lotes_agotados|length }})</summary>
     <ul class="small text-muted mt-2 mb-0">
         {% for lote in lotes_agotados %}
-        <li>{{ lote.numero_lote|default:"Sin número" }}, entró el {{ lote.fecha_entrada|date:"d/m/Y" }} ({{ lote.cantidad_inicial }})</li>
+        <li>{{ lote.numero_lote|default:"Sin número" }}, entró el {{ lote.fecha_entrada|date:"d/m/Y" }} ({{ lote.cantidad_inicial }}){% if perms.inventario.change_lote %} <a href="{% url 'inventario:ajustar_lote' lote.pk %}">Ajustar</a>{% endif %}</li>
         {% endfor %}
     </ul>
 </details>
 {% endif %}
 
 {% if movimientos is not None %}
-<h6 class="fw-semibold mb-2">Últimos movimientos</h6>
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="fw-semibold mb-0">Últimos movimientos</h6>
+    <a href="{% url 'inventario:movimientos' %}?q={{ producto.nombre|urlencode }}" class="small">Ver todos</a>
+</div>
 {% if movimientos %}
 <div class="card shadow-sm">
     <ul class="list-group list-group-flush">
@@ -130,7 +142,7 @@
             <div class="overflow-hidden">
                 <div class="fw-medium">{{ movimiento.get_tipo_display }} · lote {{ movimiento.lote.numero_lote|default:"sin número" }}</div>
                 <div class="small text-muted text-truncate">
-                    {{ movimiento.fecha|date:"d/m/Y H:i" }} · {{ movimiento.creado_por.get_full_name|default:movimiento.creado_por.username|default:"Sistema" }}{% if movimiento.referencia %} · {{ movimiento.referencia }}{% endif %}
+                    {{ movimiento.fecha|date:"d/m/Y H:i" }} · {{ movimiento.creado_por.get_full_name|default:movimiento.creado_por.username|default:"Sistema" }}{% if movimiento.motivo %} · {{ movimiento.motivo }}{% endif %}{% if movimiento.referencia %} · {{ movimiento.referencia }}{% endif %}
                 </div>
             </div>
             <span class="fw-semibold {% if movimiento.cantidad > 0 %}text-success{% else %}text-danger{% endif %} flex-shrink-0">{% if movimiento.cantidad > 0 %}+{% endif %}{{ movimiento.cantidad }}</span>

@@ -5,21 +5,29 @@ listado-vivo.js.
 {% endcomment %}
 {% if pagina.object_list %}
 
-<p class="text-muted small mb-2">
-    {{ total }} producto{{ total|pluralize }}{% if hay_filtros %} encontrado{{ total|pluralize }}{% endif %}
-</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <p class="text-muted small mb-0">
+        {{ total }} producto{{ total|pluralize }}{% if hay_filtros %} encontrado{{ total|pluralize }}{% endif %}
+    </p>
+    {# Viven aqui, y no en el encabezado, para llevar siempre los filtros de lo que se ve. #}
+    <div class="d-flex gap-2 small">
+        <span class="text-muted"><i class="bi bi-file-earmark-excel"></i> Excel:</span>
+        <a href="{% url 'inventario:exportar_productos' %}{% querystring page=None %}">Productos</a>
+        {% if perms.inventario.view_lote %}<a href="{% url 'inventario:exportar_lotes' %}{% querystring page=None %}">Lotes</a>{% endif %}
+    </div>
+</div>
 
 {# Tabla: desde tablet grande y escritorio #}
 <div class="card shadow-sm d-none d-md-block">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 tabla-ancho-fijo">
             <colgroup>
-                <col style="width: 30%;">
-                <col style="width: 22%;">
+                <col style="width: 27%;">
+                <col style="width: 20%;">
+                <col style="width: 14%;">
                 <col style="width: 14%;">
                 <col style="width: 11%;">
-                <col style="width: 11%;">
-                <col style="width: 12%;">
+                <col style="width: 14%;">
             </colgroup>
             <thead class="table-dark">
                 <tr>

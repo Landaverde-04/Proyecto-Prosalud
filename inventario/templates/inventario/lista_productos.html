@@ -29,6 +29,14 @@
 </div>
 {% endif %}
 
+{% if cuantos_vencidos or cuantos_por_vencer %}
+<div class="alert {% if cuantos_vencidos %}alert-danger{% else %}alert-warning{% endif %} d-flex flex-wrap align-items-center gap-2 py-2">
+    <i class="bi bi-calendar-x-fill flex-shrink-0"></i>
+    {% if cuantos_vencidos %}<span>{{ cuantos_vencidos }} producto{{ cuantos_vencidos|pluralize }} con lotes vencidos. <a href="?vence=vencido" class="alert-link small">Ver</a></span>{% endif %}
+    {% if cuantos_por_vencer %}<span>{{ cuantos_por_vencer }} producto{{ cuantos_por_vencer|pluralize }} con lotes por vencer en 30 días o menos. <a href="?vence=por_vencer" class="alert-link small">Ver</a></span>{% endif %}
+</div>
+{% endif %}
+
 <div data-listado>
 
 {# Buscar o cambiar un filtro actualiza el bloque de abajo sin recargar la página #}
@@ -50,6 +58,11 @@
     <select name="existencia" class="form-select" style="width: auto;" aria-label="Existencia">
         <option value="" {% if not existencia %}selected{% endif %}>Toda existencia</option>
         <option value="baja" {% if existencia == 'baja' %}selected{% endif %}>Existencia baja</option>
+    </select>
+    <select name="vence" class="form-select" style="width: auto;" aria-label="Vencimiento">
+        <option value="" {% if not vence %}selected{% endif %}>Todo vencimiento</option>
+        <option value="por_vencer" {% if vence == 'por_vencer' %}selected{% endif %}>Por vencer</option>
+        <option value="vencido" {% if vence == 'vencido' %}selected{% endif %}>Con vencidos</option>
     </select>
     <select name="estado" class="form-select" style="width: auto;" aria-label="Estado">
         <option value="activos" {% if estado == 'activos' %}selected{% endif %}>Activos</option>
