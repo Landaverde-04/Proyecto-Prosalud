@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load ayudas %}
 
 {% block titulo %}{{ titulo }} - Sistema ProSalud{% endblock %}
 
@@ -23,10 +24,9 @@
             {% for oculto in form.hidden_fields %}{{ oculto }}{% for error in oculto.errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}{% endfor %}
             {% for campo in form.visible_fields %}
             <div class="mb-3">
-                <label for="{{ campo.id_for_label }}" class="form-label">{{ campo.label }}{% if campo.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+                <label for="{{ campo.id_for_label }}" class="form-label">{{ campo.label }}{% if campo.field.required %} <span class="text-danger">*</span>{% endif %}</label>{% ayuda campo.field.ayuda %}
                 {{ campo }}
-                {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
-                {% for error in campo.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                                {% for error in campo.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
             </div>
             {% endfor %}
             <div class="d-flex justify-content-end gap-2">

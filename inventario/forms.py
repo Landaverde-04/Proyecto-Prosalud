@@ -23,10 +23,6 @@ class ProductoForm(forms.ModelForm):
             'stock_minimo': 'Existencia mínima',
             'descripcion': 'Descripción',
         }
-        help_texts = {
-            'presentacion': 'Opcional. Por ejemplo: bolsa de 500 ml, caja de 10 tabletas.',
-            'stock_minimo': 'Cuando quede esta cantidad o menos, se marca como existencia baja.',
-        }
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
             'presentacion': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
@@ -85,11 +81,6 @@ class EntradaForm(forms.ModelForm):
             'fecha_entrada': 'Fecha de entrada',
             'referencia': 'Referencia',
         }
-        help_texts = {
-            'numero_lote': 'Opcional. El que trae la caja o el empaque.',
-            'fecha_vencimiento': 'Déjalo vacío si el producto no vence.',
-            'referencia': 'Opcional. Factura, proveedor o de dónde vino.',
-        }
         widgets = {
             'cantidad_inicial': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
             'numero_lote': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
@@ -137,8 +128,14 @@ class SalidaForm(forms.Form):
     motivo = forms.CharField(
         label='Motivo', max_length=255, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}))
     referencia = forms.CharField(
-        label='Referencia', max_length=100, required=False, help_text='Opcional. Factura o recibo.',
+        label='Referencia', max_length=100, required=False,
         widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Clave de su ayuda visual (core/ayudas.py).
+        for campo in ('cantidad', 'motivo', 'referencia'):
+            self.fields[campo].ayuda = f'salida.{campo}'
 
     def clean_motivo(self):
         return _una_linea(self.cleaned_data['motivo'])
@@ -152,11 +149,16 @@ class AjusteForm(forms.Form):
 
     contado = forms.IntegerField(
         label='Cantidad contada', min_value=0, max_value=999999,
-        help_text='Lo que hay de verdad en este lote. Pon 0 si ya no queda o se desechó.',
         widget=forms.NumberInput(attrs={'class': 'form-control', 'autofocus': True}))
     motivo = forms.CharField(
         label='Motivo', max_length=255, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}))
     visto = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Clave de su ayuda visual (core/ayudas.py).
+        for campo in ('contado', 'motivo'):
+            self.fields[campo].ayuda = f'ajuste.{campo}'
 
     def clean_motivo(self):
         return _una_linea(self.cleaned_data['motivo'])

@@ -301,3 +301,24 @@ input[type="password"].form-control.is-invalid {
 #sidebar-backdrop.show {
     display: block;
 }
+
+/* --- Ayudas visuales: el "?" junto a un campo (core/ayudas.py) --- */
+.ayuda {
+    border: 0;
+    background: none;
+    /* Zona de toque cómoda en el celular sin empujar la etiqueta. */
+    padding: 0.25rem 0.35rem;
+    margin: -0.25rem 0;
+    line-height: 1;
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+    vertical-align: baseline;
+    cursor: help;
+}
+
+.ayuda:hover,
+.ayuda:focus { color: var(--accent); }
+
+.ayuda:focus-visible { outline: 2px solid var(--accent); border-radius: 50%; }
+
+.ayuda-globo .tooltip-inner { max-width: 260px; text-align: left; }
