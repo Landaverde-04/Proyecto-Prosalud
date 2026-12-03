@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load ayudas %}
 {% load static %}
 {% block titulo %}Antecedentes - Sistema ProSalud{% endblock %}
 {% block contenido %}
@@ -83,7 +84,7 @@
                     {% csrf_token %}
                     {{ form.non_field_errors }}
                     <div class="mb-3">
-                        {{ form.tipo.label_tag }}{{ form.tipo }}{{ form.tipo.errors }}
+                        {{ form.tipo.label_tag }}{% ayuda 'antecedente.tipo' %}{{ form.tipo }}{{ form.tipo.errors }}
                     </div>
                     <div class="mb-3">
                         {{ form.detalle.label_tag }}{{ form.detalle }}{{ form.detalle.errors }}
