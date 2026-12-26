@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load ayudas %}
 {% load static %}
 {% block titulo %}Atender consulta - Sistema ProSalud{% endblock %}
 {% block contenido %}
@@ -131,29 +132,29 @@ la preconsulta (HU-EXP-09, de Kevin), que todavía no existe.
                     {{ form.motivo }}{{ form.motivo.errors }}
                 </div>
                 <div class="col-md-6">
-                    <label for="{{ form.historia_enfermedad_actual.id_for_label }}" class="form-label small fw-semibold">{{ form.historia_enfermedad_actual.label }}</label>
+                    <label for="{{ form.historia_enfermedad_actual.id_for_label }}" class="form-label small fw-semibold">{{ form.historia_enfermedad_actual.label }}</label>{% ayuda 'consulta.historia' %}
                     {{ form.historia_enfermedad_actual }}{{ form.historia_enfermedad_actual.errors }}
                 </div>
 
                 {# O -- lo que encuentra la doctora #}
                 <div class="col-12">
-                    <label for="{{ form.examen_fisico.id_for_label }}" class="form-label small fw-semibold">{{ form.examen_fisico.label }}</label>
+                    <label for="{{ form.examen_fisico.id_for_label }}" class="form-label small fw-semibold">{{ form.examen_fisico.label }}</label>{% ayuda 'consulta.examen' %}
                     {{ form.examen_fisico }}{{ form.examen_fisico.errors }}
                 </div>
 
                 {# A -- el juicio clínico, a lo ancho: es la conclusión de todo lo de arriba #}
                 <div class="col-12">
-                    <label for="{{ form.diagnostico.id_for_label }}" class="form-label small fw-semibold">{{ form.diagnostico.label }}</label>
+                    <label for="{{ form.diagnostico.id_for_label }}" class="form-label small fw-semibold">{{ form.diagnostico.label }}</label>{% ayuda 'consulta.diagnostico' %}
                     {{ form.diagnostico }}{{ form.diagnostico.errors }}
                 </div>
 
                 {# P -- qué se hace #}
                 <div class="col-md-6">
-                    <label for="{{ form.tratamiento.id_for_label }}" class="form-label small fw-semibold">{{ form.tratamiento.label }}</label>
+                    <label for="{{ form.tratamiento.id_for_label }}" class="form-label small fw-semibold">{{ form.tratamiento.label }}</label>{% ayuda 'consulta.plan' %}
                     {{ form.tratamiento }}{{ form.tratamiento.errors }}
                 </div>
                 <div class="col-md-6">
-                    <label for="{{ form.indicaciones.id_for_label }}" class="form-label small fw-semibold">{{ form.indicaciones.label }}</label>
+                    <label for="{{ form.indicaciones.id_for_label }}" class="form-label small fw-semibold">{{ form.indicaciones.label }}</label>{% ayuda 'consulta.indicaciones' %}
                     {{ form.indicaciones }}{{ form.indicaciones.errors }}
                 </div>
             </div>
@@ -327,11 +328,11 @@ reflejar la navegación prevista, no para fingir un botón que no hace nada.
             <input type="hidden" name="solicitud_id" value="{{ solicitud_id }}">
             <div class="row g-2 align-items-end">
                 <div class="col-sm-2">
-                    <label for="{{ form_incapacidad.dias.id_for_label }}" class="form-label small fw-semibold">Días</label>
+                    <label for="{{ form_incapacidad.dias.id_for_label }}" class="form-label small fw-semibold">Días</label>{% ayuda 'constancia.dias' %}
                     {{ form_incapacidad.dias }}
                 </div>
                 <div class="col-sm-4">
-                    <label for="{{ form_incapacidad.inicio_opcion.id_for_label }}" class="form-label small fw-semibold">Inicio</label>
+                    <label for="{{ form_incapacidad.inicio_opcion.id_for_label }}" class="form-label small fw-semibold">Inicio</label>{% ayuda 'constancia.inicio' %}
                     {{ form_incapacidad.inicio_opcion }}
                 </div>
                 <div class="col-sm-3">
@@ -342,7 +343,7 @@ reflejar la navegación prevista, no para fingir un botón que no hace nada.
                     <button type="submit" class="btn btn-primary w-100">Agregar</button>
                 </div>
                 <div class="col-12">
-                    <label for="{{ form_incapacidad.motivo.id_for_label }}" class="form-label small fw-semibold">Diagnóstico o motivo del documento</label>
+                    <label for="{{ form_incapacidad.motivo.id_for_label }}" class="form-label small fw-semibold">Diagnóstico o motivo del documento</label>{% ayuda 'constancia.motivo' %}
                     {{ form_incapacidad.motivo }}
                 </div>
             </div>
@@ -359,7 +360,7 @@ reflejar la navegación prevista, no para fingir un botón que no hace nada.
                     {{ form_referencia.especialidad }}
                 </div>
                 <div class="col-sm-5">
-                    <label for="{{ form_referencia.hospital.id_for_label }}" class="form-label small fw-semibold">Hospital (opcional)</label>
+                    <label for="{{ form_referencia.hospital.id_for_label }}" class="form-label small fw-semibold">Hospital (opcional)</label>{% ayuda 'referencia.hospital' %}
                     {{ form_referencia.hospital }}
                 </div>
                 <div class="col-sm-3">
@@ -370,7 +371,7 @@ reflejar la navegación prevista, no para fingir un botón que no hace nada.
                     {{ form_referencia.motivo }}
                 </div>
                 <div class="col-12">
-                    <label for="{{ form_referencia.observaciones.id_for_label }}" class="form-label small fw-semibold">Observaciones (opcional)</label>
+                    <label for="{{ form_referencia.observaciones.id_for_label }}" class="form-label small fw-semibold">Observaciones (opcional)</label>{% ayuda 'referencia.observaciones' %}
                     {{ form_referencia.observaciones }}
                 </div>
             </div>
@@ -383,7 +384,7 @@ reflejar la navegación prevista, no para fingir un botón que no hace nada.
             {% csrf_token %}
             <div class="row g-2 align-items-end">
                 <div class="col-sm-4">
-                    <label for="{{ form_control.fecha_control.id_for_label }}" class="form-label small fw-semibold">Fecha del control</label>
+                    <label for="{{ form_control.fecha_control.id_for_label }}" class="form-label small fw-semibold">Fecha del control</label>{% ayuda 'control.fecha' %}
                     {{ form_control.fecha_control }}
                 </div>
                 <div class="col-sm-3">
@@ -407,7 +408,7 @@ reflejar la navegación prevista, no para fingir un botón que no hace nada.
             {% endcomment %}
             <h6 class="small fw-semibold mb-0">{{ form_aplicacion.instance.TITULO }}</h6>
             <p class="small text-muted mb-2">{{ form_aplicacion.instance.DESCRIPCION }}</p>
-            <label for="{{ form_aplicacion.indicaciones.id_for_label }}" class="form-label small fw-semibold">{{ form_aplicacion.indicaciones.label }}</label>
+            <label for="{{ form_aplicacion.indicaciones.id_for_label }}" class="form-label small fw-semibold">{{ form_aplicacion.indicaciones.label }}</label>{% ayuda 'aplicacion.indicaciones' %}
             {{ form_aplicacion.indicaciones }}
             <button type="submit" class="btn btn-primary mt-2">Agregar</button>
         </form>
@@ -482,11 +483,11 @@ consulta", que es acción aparte.
             {% csrf_token %}
             <div class="row g-2 align-items-end">
                 <div class="col-sm-5">
-                    <label for="{{ form_receta.medicamento.id_for_label }}" class="form-label small fw-semibold">Medicamento</label>
+                    <label for="{{ form_receta.medicamento.id_for_label }}" class="form-label small fw-semibold">Medicamento</label>{% ayuda 'receta.medicamento' %}
                     {{ form_receta.medicamento }}
                 </div>
                 <div class="col-sm-4">
-                    <label for="{{ form_receta.dosis.id_for_label }}" class="form-label small fw-semibold">Dosis</label>
+                    <label for="{{ form_receta.dosis.id_for_label }}" class="form-label small fw-semibold">Dosis</label>{% ayuda 'receta.dosis' %}
                     {{ form_receta.dosis }}
                 </div>
                 <div class="col-sm-2">

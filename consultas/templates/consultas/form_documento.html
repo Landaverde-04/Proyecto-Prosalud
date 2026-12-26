@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load ayudas %}
 {% load static %}
 {% block titulo %}Preparar constancia de incapacidad - ProSalud{% endblock %}
 {% block estilos_extra %}<link rel="stylesheet" href="{% static 'consultas/css/documentos.css' %}">{% endblock %}
@@ -17,9 +18,9 @@
 {{ form.non_field_errors }}
 <div class="mb-3">{{ form.motivo.label_tag }}{{ form.motivo }}{{ form.motivo.errors }}<small class="text-muted">Texto propuesto desde la consulta. Puede ajustarlo para este documento.</small></div>
 <div id="campos-reposo" class="row g-3 mb-3">
-<div class="col-md-6">{{ form.inicio_opcion.label_tag }}{{ form.inicio_opcion }}{{ form.inicio_opcion.errors }}</div>
+<div class="col-md-6">{{ form.inicio_opcion.label_tag }}{% ayuda 'constancia.inicio' %}{{ form.inicio_opcion }}{{ form.inicio_opcion.errors }}</div>
 <div class="col-md-6">{{ form.fecha_inicio_incapacidad.label_tag }}{{ form.fecha_inicio_incapacidad }}{{ form.fecha_inicio_incapacidad.errors }}</div>
-<div class="col-md-4">{{ form.dias.label_tag }}{{ form.dias }}{{ form.dias.errors }}</div>
+<div class="col-md-4">{{ form.dias.label_tag }}{% ayuda 'constancia.dias' %}{{ form.dias }}{{ form.dias.errors }}</div>
 <div class="col-md-8 d-flex align-items-center"><output id="resumen-reposo" aria-live="polite" class="periodo-reposo">El inicio cuenta como primer día de reposo.</output></div>
 </div>
 <div class="d-flex gap-2 mt-4"><button class="btn btn-primary" type="submit">Previsualizar documento</button><a class="btn btn-outline-secondary" href="{% url 'consultas:lista_documentos' consulta.expediente_id %}">Cancelar</a></div>

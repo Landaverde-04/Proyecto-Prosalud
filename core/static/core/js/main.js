@@ -227,3 +227,38 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 });
+
+/*
+ * Ayudas visuales: globo al pasar el mouse, o al tocar en el celular, sobre
+ * el "?" de un campo. Va delegado en body para que también funcionen los
+ * campos que llegan después por fetch (preconsulta, listas...). Sin
+ * JavaScript queda el title del navegador.
+ */
+(function () {
+    if (!window.bootstrap || !bootstrap.Tooltip) return;
+    var opciones = {
+        trigger: 'hover focus', customClass: 'ayuda-globo',
+        // Con un pequeño retraso para que no parpadee al cruzar la pantalla.
+        delay: { show: 150, hide: 50 }
+    };
+    new bootstrap.Tooltip(document.body, Object.assign({ selector: '[data-ayuda]' }, opciones));
+
+    function cerrarMenos(icono) {
+        document.querySelectorAll('[data-ayuda][aria-describedby]').forEach(function (otro) {
+            var globo = otro !== icono && bootstrap.Tooltip.getInstance(otro);
+            if (globo) globo.hide();
+        });
+    }
+
+    // Al tocar en el celular: se abre aquí, sin depender de que el navegador
+    // le dé el foco al botón (Safari no lo hace). Tocar en otro lado lo cierra.
+    document.addEventListener('click', function (evento) {
+        var icono = evento.target.closest('[data-ayuda]');
+        cerrarMenos(icono);
+        if (icono) bootstrap.Tooltip.getOrCreateInstance(icono, opciones).show();
+    });
+
+    document.addEventListener('keydown', function (evento) {
+        if (evento.key === 'Escape') cerrarMenos(null);
+    });
+})();

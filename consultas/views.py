@@ -19,9 +19,10 @@ from django.views.decorators.http import require_POST, require_http_methods
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from core.auditoria import registrar
-from core.clinica_activa import clinica_activa
+from core.clinica_activa import clinica_activa, formulario_de_otra_clinica
 from core.models import RegistroAuditoria
 from core.paginacion import es_ajax, paginar
+from inventario.servicios import ExistenciaInsuficiente, leer_insumos, usar_insumos
 from pacientes.models import Expediente
 from pacientes.forms import SignosVitalesForm
 from pacientes.preconsulta import campos_de_preconsulta, corregir_signos
@@ -897,7 +898,8 @@ def agregar_aplicacion(request, consulta_id):
 def lista_aplicaciones(request, expediente_id):
     expediente = expediente_autorizado(request, expediente_id)
     aplicaciones = Aplicacion.objects.filter(
-        consulta__expediente=expediente, activo=True).select_related('consulta', 'ejecutada_por')
+        consulta__expediente=expediente, activo=True).select_related(
+            'consulta', 'ejecutada_por').prefetch_related('insumos__producto')
     return render(request, 'consultas/lista_aplicaciones.html', {
         'titulo': Aplicacion.TITULO,
         'descripcion': Aplicacion.DESCRIPCION,
@@ -907,27 +909,105 @@ def lista_aplicaciones(request, expediente_id):
     })
 
 
-@require_POST
 @never_cache
 @login_required
-@permission_required(('pacientes.view_expediente', 'consultas.change_aplicacion'), raise_exception=True)
+@permission_required(('consultas.view_aplicacion', 'consultas.change_aplicacion'), raise_exception=True)
+def aplicaciones_pendientes(request):
+    """
+    Lo que falta aplicar en la clinica activa (INV-03). Es la pantalla de
+    enfermeria: muestra el paciente y lo indicado, sin abrir el expediente,
+    para el que no tiene permiso.
+    """
+    clinica = clinica_activa(request)
+    if clinica is None or not clinica.usa_cola:
+        messages.info(request, 'Las aplicaciones solo están disponibles en la clínica médica.')
+        return redirect('core:home')
+    aplicaciones = Aplicacion.objects.filter(
+        activo=True, consulta__activo=True, consulta__expediente__activo=True,
+        consulta__expediente__persona__activo=True, consulta__expediente__clinica=clinica,
+    ).select_related('consulta__expediente__persona', 'consulta__doctor', 'ejecutada_por')
+    return render(request, 'consultas/aplicaciones_pendientes.html', {
+        'pagina': paginar(aplicaciones.filter(ejecutada=False).order_by('-pk'), request),
+        'aplicadas_hoy': aplicaciones.filter(
+            ejecutada=True, fecha_ejecucion__date=timezone.localdate(),
+        ).prefetch_related('insumos__producto').order_by('-fecha_ejecucion'),
+    })
+
+
+def regreso_de_aplicacion(request, expediente_id):
+    """A la lista de donde vino; quien no abre expedientes, siempre a las pendientes."""
+    if request.GET.get('desde') == 'pendientes' or not request.user.has_perm('pacientes.view_expediente'):
+        return reverse('consultas:aplicaciones_pendientes')
+    return reverse('consultas:lista_aplicaciones', args=[expediente_id])
+
+
+@require_http_methods(['GET', 'POST'])
+@never_cache
+@login_required
+@permission_required(('consultas.view_aplicacion', 'consultas.change_aplicacion'), raise_exception=True)
 def marcar_aplicacion(request, aplicacion_id):
     """
     Deja constancia de quien aplico y cuando (criterio de HU-EXP-21). Se
-    registra al usuario de la sesion: es quien lo esta haciendo.
+    registra al usuario de la sesion: es quien lo esta haciendo. Si uso
+    insumos del inventario los registra aqui mismo y se descuentan (INV-03);
+    son opcionales.
     """
     aplicacion = get_object_or_404(
-        Aplicacion.objects.select_related('consulta__expediente'), pk=aplicacion_id, activo=True)
-    expediente_autorizado(request, aplicacion.consulta.expediente_id)
-    if not aplicacion.ejecutada:
-        aplicacion.ejecutada = True
-        aplicacion.ejecutada_por = request.user
-        aplicacion.fecha_ejecucion = timezone.now()
-        aplicacion.modificado_por = request.user
-        aplicacion.save()
-        messages.success(request, f'Marcado como aplicado: {aplicacion.resumen}.')
-    return redirect('consultas:lista_aplicaciones',
-                   expediente_id=aplicacion.consulta.expediente_id)
+        Aplicacion.objects.select_related('consulta__expediente__persona', 'consulta__expediente__clinica'),
+        pk=aplicacion_id, activo=True, consulta__activo=True)
+    expediente = expediente_autorizado(request, aplicacion.consulta.expediente_id)
+    regreso = regreso_de_aplicacion(request, expediente.pk)
+    if aplicacion.ejecutada:
+        messages.info(request, f'Ya estaba marcada como aplicada: {aplicacion.resumen}.')
+        return redirect(regreso)
+
+    clinica = clinica_activa(request)
+    # El buscador trabaja con la clinica activa: solo si es la de esta aplicacion.
+    con_insumos = (expediente.clinica == clinica and clinica.usa_inventario
+                   and request.user.has_perm('inventario.view_producto'))
+    lineas, errores = [], []
+    if request.method == 'POST':
+        if formulario_de_otra_clinica(request, clinica):
+            errores = ['Cambiaste de clínica en otra pestaña: vuelve a la clínica de este paciente y guarda de nuevo.']
+        elif con_insumos:
+            lineas, errores = leer_insumos(request.POST, expediente.clinica)
+        elif request.POST.getlist('insumo'):
+            errores = ['No puedes registrar insumos del inventario en esta aplicación.']
+        if not errores:
+            try:
+                with transaction.atomic():
+                    # Con candado: dos clics seguidos no deben descontar dos veces.
+                    bloqueada = get_object_or_404(
+                        Aplicacion.objects.select_for_update(), pk=aplicacion.pk, activo=True)
+                    ya_estaba = bloqueada.ejecutada
+                    if not ya_estaba:
+                        bloqueada.ejecutada = True
+                        bloqueada.ejecutada_por = request.user
+                        bloqueada.fecha_ejecucion = timezone.now()
+                        bloqueada.modificado_por = request.user
+                        bloqueada.save()
+                        usar_insumos(bloqueada, lineas, request.user)
+            except ExistenciaInsuficiente as error:
+                errores = [f'No alcanza la existencia. {error} No se descontó nada.']
+            else:
+                if ya_estaba:
+                    messages.info(request, f'Ya estaba marcada como aplicada: {aplicacion.resumen}.')
+                else:
+                    messages.success(request, f'Marcado como aplicado: {aplicacion.resumen}.')
+                return redirect(regreso)
+
+    return render(request, 'consultas/marcar_aplicacion.html', {
+        'aplicacion': aplicacion,
+        'expediente': expediente,
+        'regreso': regreso,
+        'con_insumos': con_insumos,
+        'errores': errores,
+        'insumos_elegidos': [
+            {'id': producto.pk, 'texto': str(producto), 'unidad': producto.get_unidad_display().lower(),
+             'existencia': producto.calcular_existencia(), 'cantidad': cantidad}
+            for producto, cantidad in lineas
+        ],
+    })
 
 
 # --------------------------------------------------------------------------

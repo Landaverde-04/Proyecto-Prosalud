@@ -1,0 +1,2 @@
+{# Insumos del inventario usados al aplicar. Contexto: aplicacion. #}
+{% for insumo in aplicacion.insumos.all %}<span class="badge text-bg-light border fw-normal me-1">{{ insumo.producto }} × {{ insumo.cantidad }}</span>{% endfor %}

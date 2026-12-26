@@ -1,0 +1,43 @@
+{% for error in errores %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+{% if pagina.object_list %}
+<a href="{% url 'inventario:exportar_movimientos' %}{% querystring page=None %}" class="small float-end"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+<p class="text-muted small mb-2">
+    {{ total }} movimiento{{ total|pluralize }} · entraron <span class="text-success fw-semibold">{{ entraron }}</span> · salieron <span class="text-danger fw-semibold">{{ salieron }}</span>
+</p>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th class="text-end">Cantidad</th><th>Detalle</th><th>Quién</th></tr>
+            </thead>
+            <tbody>
+                {% for m in pagina %}
+                <tr>
+                    <td class="text-nowrap small">{{ m.fecha|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        <a href="{% url 'inventario:detalle_producto' m.lote.producto_id %}" class="text-decoration-none">{{ m.lote.producto }}</a>
+                        <div class="text-muted small">Lote {{ m.lote.numero_lote|default:"sin número" }}</div>
+                    </td>
+                    <td>{{ m.get_tipo_display }}</td>
+                    <td class="text-end fw-semibold {% if m.cantidad > 0 %}text-success{% else %}text-danger{% endif %}">{% if m.cantidad > 0 %}+{% endif %}{{ m.cantidad }}</td>
+                    <td class="small">
+                        {% if m.insumo and ve_paciente %}<div>{{ m.insumo.aplicacion.consulta.expediente.persona }}</div>{% endif %}
+                        {% if m.motivo %}<div>{{ m.motivo }}</div>{% endif %}
+                        {% if m.referencia %}<div class="text-muted">{{ m.referencia }}</div>{% endif %}
+                    </td>
+                    <td class="small text-muted">{{ m.creado_por.get_full_name|default:m.creado_por.username|default:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "core/paginacion.html" %}
+{% elif not errores %}
+<div class="text-center py-5 text-muted">
+    <i class="bi bi-arrow-left-right fs-1 d-block mb-3 opacity-25"></i>
+    {% if hay_filtros %}<p class="mb-3">No hay movimientos con esos filtros.</p>
+    <a data-listado-link href="{% url 'inventario:movimientos' %}" class="btn btn-outline-secondary btn-sm">Ver todos</a>
+    {% else %}<p>Todavía no hay movimientos.</p>{% endif %}
+</div>
+{% endif %}

@@ -53,7 +53,7 @@
             </li>
 
             {# Seccion Pacientes: solo se muestra si tiene acceso a al menos un item #}
-            {% if perms.pacientes.view_persona or perms.pacientes.add_persona or perms.consultas.view_consulta %}
+            {% if perms.pacientes.view_persona or perms.pacientes.add_persona or perms.consultas.view_consulta or perms.consultas.change_aplicacion %}
             <li class="sidebar-seccion mt-3 mb-1 px-3">
                 <span class="text-uppercase fw-semibold" style="font-size: 0.65rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.35);">Pacientes</span>
             </li>
@@ -88,6 +88,42 @@
                    title="Cola de consulta">
                     <i class="bi bi-list-ol flex-shrink-0"></i>
                     <span class="sidebar-label">Cola de consulta</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if perms.consultas.view_aplicacion and perms.consultas.change_aplicacion and clinica_activa.usa_cola %}
+            <li class="nav-item">
+                <a href="{% url 'consultas:aplicaciones_pendientes' %}"
+                   class="nav-link sidebar-link d-flex align-items-center gap-2 rounded px-3 py-2 {% if request.resolver_match.url_name == 'aplicaciones_pendientes' or request.resolver_match.url_name == 'marcar_aplicacion' %}active{% endif %}"
+                   title="Aplicaciones">
+                    <i class="bi bi-eyedropper flex-shrink-0"></i>
+                    <span class="sidebar-label">Aplicaciones</span>
+                </a>
+            </li>
+            {% endif %}
+            {% endif %}
+
+            {# Seccion Inventario: solo en la clinica medica #}
+            {% if perms.inventario.view_producto and clinica_activa.usa_inventario %}
+            <li class="sidebar-seccion mt-3 mb-1 px-3">
+                <span class="text-uppercase fw-semibold" style="font-size: 0.65rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.35);">Inventario</span>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'inventario:lista_productos' %}"
+                   class="nav-link sidebar-link d-flex align-items-center gap-2 rounded px-3 py-2 {% if '/inventario/productos' in request.path %}active{% endif %}"
+                   title="Productos">
+                    <i class="bi bi-box-seam flex-shrink-0"></i>
+                    <span class="sidebar-label">Productos</span>
+                </a>
+            </li>
+            {% if perms.inventario.view_movimientoinventario %}
+            <li class="nav-item">
+                <a href="{% url 'inventario:movimientos' %}"
+                   class="nav-link sidebar-link d-flex align-items-center gap-2 rounded px-3 py-2 {% if '/inventario/movimientos' in request.path %}active{% endif %}"
+                   title="Movimientos">
+                    <i class="bi bi-arrow-left-right flex-shrink-0"></i>
+                    <span class="sidebar-label">Movimientos</span>
                 </a>
             </li>
             {% endif %}

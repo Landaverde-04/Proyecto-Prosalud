@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load ayudas %}
 {% block titulo %}Registrar consulta - Sistema ProSalud{% endblock %}
 {% block contenido %}
 
@@ -27,7 +28,7 @@
             {{ form.non_field_errors }}
             <div class="row g-3">
                 <div class="col-sm-6">
-                    {{ form.fecha.label_tag }}{{ form.fecha }}{{ form.fecha.errors }}
+                    {{ form.fecha.label_tag }}{% ayuda 'consulta.fecha_manual' %}{{ form.fecha }}{{ form.fecha.errors }}
                 </div>
                 <div class="col-sm-6">
                     {{ form.hora.label_tag }}{{ form.hora }}{{ form.hora.errors }}

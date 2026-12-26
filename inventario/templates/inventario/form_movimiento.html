@@ -1,0 +1,40 @@
+{% extends "core/base.html" %}
+{% load ayudas %}
+
+{% block titulo %}{{ titulo }} - Sistema ProSalud{% endblock %}
+
+{% block contenido %}
+
+<div class="d-flex justify-content-between align-items-center gap-2 mb-4">
+    <div class="overflow-hidden">
+        <h4 class="mb-0 fw-semibold">{{ titulo }}</h4>
+        <p class="text-muted small mb-0">{{ detalle }}</p>
+    </div>
+    <a href="{% url 'inventario:detalle_producto' producto.pk %}" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2">
+        <i class="bi bi-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="card shadow-sm mx-auto" style="max-width: 560px;">
+    <div class="card-body p-4">
+        <p class="text-muted small">{{ nota }}</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% include "core/campo_clinica.html" %}
+            {% for oculto in form.hidden_fields %}{{ oculto }}{% for error in oculto.errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}{% endfor %}
+            {% for campo in form.visible_fields %}
+            <div class="mb-3">
+                <label for="{{ campo.id_for_label }}" class="form-label">{{ campo.label }}{% if campo.field.required %} <span class="text-danger">*</span>{% endif %}</label>{% ayuda campo.field.ayuda %}
+                {{ campo }}
+                                {% for error in campo.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'inventario:detalle_producto' producto.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {{ boton }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block titulo %}Movimientos - Sistema ProSalud{% endblock %}
+
+{% block contenido %}
+
+<h4 class="mb-0 fw-semibold">Movimientos</h4>
+<p class="text-muted small mb-3">Todo lo que entró y salió del inventario.</p>
+
+<div data-listado>
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-12 col-md-4">
+        <label for="q" class="form-label small mb-1">Producto o lote</label>
+        <input type="text" name="q" id="q" maxlength="100" value="{{ filtro.q.value|default:'' }}" class="form-control">
+    </div>
+    <div class="col-12 col-md-2">
+        <label for="tipo" class="form-label small mb-1">Tipo</label>
+        <select name="tipo" id="tipo" class="form-select">
+            {% for valor, etiqueta in filtro.fields.tipo.choices %}<option value="{{ valor }}" {% if filtro.tipo.value|default:'' == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label for="desde" class="form-label small mb-1">Desde</label>
+        <input type="date" name="desde" id="desde" value="{{ filtro.desde.value|default:'' }}" class="form-control">
+    </div>
+    <div class="col-6 col-md-2">
+        <label for="hasta" class="form-label small mb-1">Hasta</label>
+        <input type="date" name="hasta" id="hasta" value="{{ filtro.hasta.value|default:'' }}" class="form-control">
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-outline-secondary">Buscar</button></div>
+</form>
+
+<div data-listado-resultados>
+    {% include "inventario/resultados_movimientos.html" %}
+</div>
+</div>
+
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="{% static 'core/js/listado-vivo.js' %}"></script>
+{% endblock %}
