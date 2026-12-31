@@ -104,6 +104,20 @@
             {% endif %}
             {% endif %}
 
+            {% if perms.laboratorio.view_solicitudlaboratorio and clinica_activa.usa_laboratorio %}
+            <li class="sidebar-seccion mt-3 mb-1 px-3">
+                <span class="text-uppercase fw-semibold" style="font-size: 0.65rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.35);">Laboratorio</span>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'laboratorio:cola' %}"
+                   class="nav-link sidebar-link d-flex align-items-center gap-2 rounded px-3 py-2 {% if request.resolver_match.namespace == 'laboratorio' %}active{% endif %}"
+                   title="Cola de laboratorio">
+                    <i class="bi bi-clipboard2-pulse flex-shrink-0"></i>
+                    <span class="sidebar-label">Cola de laboratorio</span>
+                </a>
+            </li>
+            {% endif %}
+
             {# Seccion Inventario: solo en la clinica medica #}
             {% if perms.inventario.view_producto and clinica_activa.usa_inventario %}
             <li class="sidebar-seccion mt-3 mb-1 px-3">

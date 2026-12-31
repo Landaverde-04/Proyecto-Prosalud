@@ -58,8 +58,7 @@ ROLES = {
     'Secretaria': [
         'pacientes.view_persona', 'pacientes.add_persona',
     ],
-    # Sus modulos no existen todavia; el rol si, para poder asignarlo.
-    'Laboratorio': [],
+    'Laboratorio': ['laboratorio.view_solicitudlaboratorio', 'laboratorio.add_solicitudlaboratorio'],
     'Regente': [],
 }
 

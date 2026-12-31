@@ -197,12 +197,17 @@ reflejar la navegación prevista, no para fingir un botón que no hace nada.
             <div class="d-flex justify-content-between align-items-center gap-2 small">
                 <div>
                     <i class="bi bi-clipboard2-pulse me-1" style="color: var(--accent);"></i>
-                    Exámenes ·
-                    {% for detalle in orden.detalles.all %}{% if detalle.activo %}{{ detalle.tipo_examen }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}
+                    Orden de exámenes
+                    {% if not orden.emitida %}<span class="badge text-bg-secondary ms-1">Borrador</span>{% endif %}
+                    {% include 'consultas/examenes_de_orden.html' %}
                 </div>
+                {% if orden.emitida %}
                 <button type="button" class="btn btn-sm btn-outline-secondary"
                         data-ver-pdf="{% url 'consultas:pdf_orden' orden.pk %}"
                         data-titulo="Orden de exámenes">Ver PDF</button>
+                {% else %}
+                <a href="{% url 'consultas:ver_orden' orden.pk %}" class="btn btn-sm btn-outline-secondary">Ver borrador</a>
+                {% endif %}
             </div>
             {% endfor %}
         </div>
@@ -299,7 +304,7 @@ reflejar la navegación prevista, no para fingir un botón que no hace nada.
                 <i class="bi bi-file-earmark-medical"></i> Incapacidad
             </button>
             {% endif %}
-            {% if perms.consultas.add_ordenexamen %}
+            {% if perms.consultas.add_ordenexamen and perms.consultas.view_ordenexamen %}
             <button type="button" class="btn btn-sm btn-outline-primary" data-panel="panel-orden">
                 <i class="bi bi-clipboard2-pulse"></i> Exámenes
             </button>
@@ -414,25 +419,14 @@ reflejar la navegación prevista, no para fingir un botón que no hace nada.
         </form>
         {% endif %}
 
-        {% if perms.consultas.add_ordenexamen %}
+        {% if perms.consultas.add_ordenexamen and perms.consultas.view_ordenexamen %}
         <form method="post" action="{% url 'consultas:agregar_orden' consulta.pk %}"
               id="panel-orden" class="border rounded p-3 mt-3" hidden>
             {% csrf_token %}
-            <div class="row g-2 align-items-end">
-                <div class="col-sm-9">
-                    <label for="{{ form_orden.examenes.id_for_label }}" class="form-label small fw-semibold">
-                        Exámenes solicitados <span class="fw-normal text-muted">— sepárelos con coma</span>
-                    </label>
-                    {{ form_orden.examenes }}
-                </div>
-                <div class="col-sm-3">
-                    <button type="submit" class="btn btn-primary w-100">Agregar</button>
-                </div>
-                <div class="col-12">
-                    <label for="{{ form_orden.indicaciones.id_for_label }}" class="form-label small fw-semibold">Indicaciones</label>
-                    {{ form_orden.indicaciones }}
-                </div>
-            </div>
+            {% include 'consultas/campos_orden.html' %}
+            <button type="submit" class="btn btn-primary mt-3">
+                {% if form_orden.examenes_internos %}Guardar borrador{% else %}Guardar orden{% endif %}
+            </button>
         </form>
         {% endif %}
 
@@ -576,8 +570,9 @@ aquí hace falta una lista.
                     {% endif %}
                     {% for orden in ordenes %}
                     <li class="mb-1"><i class="bi bi-check2 me-2" style="color: var(--accent);"></i>
-                        Orden de exámenes:
-                        {% for d in orden.detalles.all %}{% if d.activo %}{{ d.tipo_examen }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</li>
+                        Orden de exámenes{% if not orden.emitida %} · Borrador{% endif %}:
+                        {% include 'consultas/examenes_de_orden.html' %}
+                    </li>
                     {% endfor %}
                     {% if not incapacidades and not referencias and not aplicaciones and not controles and not ordenes and not receta %}
                     <li class="text-muted"><i class="bi bi-dash me-2"></i>Ningún documento</li>
@@ -661,5 +656,6 @@ costaba abandonar la atención.
 <script src="{% static 'pacientes/js/formato-campos.js' %}"></script>
 <script src="{% static 'consultas/js/preconsulta.js' %}"></script>
 <script src="{% static 'consultas/js/consulta.js' %}"></script>
+<script src="{% static 'consultas/js/examenes-catalogo.js' %}"></script>
 <script src="{% static 'consultas/js/signos-vivos.js' %}"></script>
 {% endblock %}

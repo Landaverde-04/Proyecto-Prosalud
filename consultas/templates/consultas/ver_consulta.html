@@ -146,9 +146,12 @@
                 <div>
                     <i class="bi bi-clipboard2-pulse me-1" style="color: var(--accent);"></i>
                     Orden de exámenes
-                    <span class="text-muted small">· {% for d in orden.detalles.all %}{% if d.activo %}{{ d.tipo_examen }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</span>
+                    {% if not orden.emitida %}<span class="badge text-bg-secondary ms-1">Borrador</span>{% endif %}
+                    <div class="text-muted small">{% include 'consultas/examenes_de_orden.html' %}</div>
                 </div>
-                <a href="{% url 'consultas:ver_orden' orden.pk %}" class="btn btn-sm btn-outline-secondary">Ver</a>
+                <a href="{% url 'consultas:ver_orden' orden.pk %}" class="btn btn-sm btn-outline-secondary">
+                    {% if orden.emitida %}Ver{% else %}Ver borrador{% endif %}
+                </a>
             </div>
             {% endfor %}
         </div>

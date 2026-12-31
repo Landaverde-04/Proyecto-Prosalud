@@ -22,11 +22,11 @@
                 <tr>
                     <td>{{ orden.fecha|date:'d/m/Y' }}</td>
                     <td class="fw-medium">
-                        {% for detalle in orden.detalles.all %}{% if detalle.activo %}{{ detalle.tipo_examen }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}
+                        {% include 'consultas/examenes_de_orden.html' %}
                     </td>
                     <td class="text-muted small">{{ orden.indicaciones|default:"—"|truncatechars:50 }}</td>
                     <td class="text-muted small">{{ orden.nombre_profesional }}</td>
-                    <td><a href="{% url 'consultas:ver_orden' orden.pk %}">Ver documento</a></td>
+                    <td><a href="{% url 'consultas:ver_orden' orden.pk %}">{% if orden.emitida %}Ver documento{% else %}Ver borrador{% endif %}</a></td>
                 </tr>
                 {% endfor %}
             </tbody>

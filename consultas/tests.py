@@ -1114,6 +1114,8 @@ class OrdenExamenTests(PruebaDeDocumentos):
     def test_genera_su_pdf(self):
         self.pedir()
         orden = OrdenExamen.objects.get()
+        self.client.post(reverse('consultas:emitir_orden', args=[orden.pk]),
+                         {'version': orden.fecha_modificacion.isoformat()})
         respuesta = self.client.get(reverse('consultas:pdf_orden', args=[orden.pk]))
         self.assertEqual(respuesta['Content-Type'], 'application/pdf')
         self.assertGreater(len(respuesta.content), 1000)
@@ -1587,11 +1589,14 @@ class VerImprimirDocumentoTests(PruebaDeDocumentos):
                           'observaciones': ''})
         self.client.post(reverse('consultas:agregar_orden', args=consulta),
                          {'examenes': 'Hemograma', 'indicaciones': ''})
+        orden = OrdenExamen.objects.get()
+        self.client.post(reverse('consultas:emitir_orden', args=[orden.pk]),
+                         {'version': orden.fecha_modificacion.isoformat()})
         return {
             'incapacidad': reverse('consultas:pdf_documento', args=[Incapacidad.objects.get().pk]),
             'receta': reverse('consultas:pdf_receta', args=[Receta.objects.get().pk]),
             'referencia': reverse('consultas:pdf_referencia', args=[ReferenciaMedica.objects.get().pk]),
-            'orden': reverse('consultas:pdf_orden', args=[OrdenExamen.objects.get().pk]),
+            'orden': reverse('consultas:pdf_orden', args=[orden.pk]),
         }
 
     def test_los_cuatro_se_abren_dentro_del_visor(self):

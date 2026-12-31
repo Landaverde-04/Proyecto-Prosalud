@@ -1,0 +1,39 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block titulo %}Cola de laboratorio - ProSalud{% endblock %}
+
+{% block contenido %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h4 fw-semibold mb-0">Cola de laboratorio</h1>
+    <span class="small text-muted" data-cola-en-vivo hidden>Actualizada a las <span id="cola-actualizada"></span></span>
+</div>
+
+<nav class="nav nav-tabs mb-3" aria-label="Estado de recepción">
+    <a href="{% querystring estado=None page=None %}"
+       class="nav-link {% if not recibidas %}active{% endif %}" {% if not recibidas %}aria-current="page"{% endif %}>
+        Por recibir
+    </a>
+    <a href="{% querystring estado='recibidas' page=None %}"
+       class="nav-link {% if recibidas %}active{% endif %}" {% if recibidas %}aria-current="page"{% endif %}>
+        Recibidas
+    </a>
+</nav>
+
+<form method="get" action="{% url 'laboratorio:cola' %}" class="mb-3">
+    {% if recibidas %}<input type="hidden" name="estado" value="recibidas">{% endif %}
+    <label for="buscar-orden" class="form-label small fw-semibold">Paciente o número de orden</label>
+    <div class="input-group">
+        <input type="search" name="q" id="buscar-orden" maxlength="100" value="{{ busqueda }}" class="form-control">
+        <button class="btn btn-outline-primary" type="submit">Buscar</button>
+    </div>
+</form>
+
+<div data-cola-resultados>
+    {% include 'laboratorio/resultados_cola.html' %}
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="{% static 'core/js/cola-viva.js' %}"></script>
+{% endblock %}

@@ -29,6 +29,9 @@ def _accesos_rapidos(usuario, clinica):
     # El inventario solo existe en la clinica medica (INV-01). La descripcion
     # avisa si hay productos con existencia baja (INV-02).
     permiso_inventario = 'inventario.view_producto' if clinica and clinica.usa_inventario else False
+    permiso_laboratorio = (
+        'laboratorio.view_solicitudlaboratorio' if clinica and clinica.usa_laboratorio else False
+    )
     descripcion_inventario = 'Insumos y productos de venta'
     if permiso_inventario and usuario.has_perm(permiso_inventario):
         from inventario.models import Producto
@@ -48,6 +51,10 @@ def _accesos_rapidos(usuario, clinica):
              'bi-list-ol', reverse('pacientes:cola_consultas')),
             (permiso_plantillas, 'Plantillas', 'Documentos en blanco, por si no hay sistema',
              'bi-printer', reverse('consultas:plantillas')),
+        ]),
+        ('Laboratorio', [
+            (permiso_laboratorio, 'Cola de laboratorio', 'Órdenes por recibir y recibidas',
+             'bi-clipboard2-pulse', reverse('laboratorio:cola')),
         ]),
         ('Inventario', [
             (permiso_inventario, 'Productos', descripcion_inventario,

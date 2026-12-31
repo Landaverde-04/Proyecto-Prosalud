@@ -101,6 +101,10 @@ class Clinica(ModeloBase):
         """El inventario (insumos y productos de venta) es solo de la clinica medica."""
         return self.tipo == self.Tipo.MEDICA
 
+    @property
+    def usa_laboratorio(self):
+        return self.tipo == self.Tipo.MEDICA
+
 
 class RegistroAuditoria(models.Model):
     """

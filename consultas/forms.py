@@ -4,6 +4,8 @@ from django import forms
 from django.conf import settings
 from django.utils import timezone
 
+from laboratorio.models import TipoExamen
+
 from .models import (Adjunto, Antecedente, Aplicacion, Consulta, ControlPosterior,
                      DetalleOrdenExamen, DetalleReceta, Incapacidad,
                      OrdenExamen, Receta, ReferenciaMedica)
@@ -252,31 +254,43 @@ class AplicacionForm(forms.ModelForm):
 
 
 class OrdenExamenForm(forms.Form):
-    """
-    Orden de examenes (HU-EXP-20), version sencilla acordada con Samuel el
-    21/09/2026: solo los tipos de examen y las indicaciones.
-
-    Los examenes se escriben separados por coma, como en el mockup
-    ("Hemograma, glucosa..."), y la vista los guarda como filas de
-    `DetalleOrdenExamen`. Asi la doctora escribe de corrido pero el dato
-    queda estructurado para cuando exista el modulo de Laboratorio.
-    """
-
     examenes = forms.CharField(
-        label='Exámenes solicitados', max_length=1000,
+        label='Exámenes solicitados', required=False, max_length=1000,
         widget=forms.TextInput(attrs={'class': 'form-control',
                                       'placeholder': 'Exámenes separados por coma'}))
+    examenes_internos = forms.ModelMultipleChoiceField(
+        label='Exámenes en ProSalud', queryset=TipoExamen.objects.none(), required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input'}),
+    )
     indicaciones = forms.CharField(
         label='Indicaciones', required=False, max_length=1000,
         widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 2,
                                      'placeholder': 'Preparación o cuidados antes del examen'}))
 
+    def __init__(self, *args, usa_laboratorio=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not usa_laboratorio:
+            del self.fields['examenes_internos']
+            return
+        self.fields['examenes_internos'].queryset = TipoExamen.objects.filter(activo=True)
+        externos = self.fields['examenes']
+        externos.label = 'Exámenes para realizar fuera de ProSalud'
+        externos.widget = forms.Textarea(attrs={
+            'class': 'form-control', 'rows': 2, 'placeholder': 'Escriba un examen por línea',
+        })
+
     def clean_examenes(self):
-        # "Hemograma, , glucosa," no debe crear filas vacias.
-        tipos = [t.strip() for t in self.cleaned_data['examenes'].split(',') if t.strip()]
-        if not tipos:
-            raise forms.ValidationError('Escriba al menos un examen.')
+        texto = self.cleaned_data['examenes'].replace('\n', ',')
+        tipos = [tipo.strip() for tipo in texto.split(',') if tipo.strip()]
+        if any(len(tipo) > 150 for tipo in tipos):
+            raise forms.ValidationError('Escriba un máximo de 150 caracteres por examen.')
         return tipos
+
+    def clean(self):
+        datos = super().clean()
+        if not self.errors and not datos.get('examenes_internos') and not datos.get('examenes'):
+            raise forms.ValidationError('Seleccione o escriba al menos un examen.')
+        return datos
 
 
 class RecetaForm(forms.Form):

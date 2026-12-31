@@ -414,6 +414,11 @@ class OrdenExamen(DocumentoDeConsulta, ModeloBase):
     doctor_nombre = models.CharField(max_length=150, blank=True)
     fecha = models.DateField(auto_now_add=True)
     indicaciones = models.TextField(blank=True)
+    fecha_emision = models.DateTimeField(null=True, blank=True)
+    emitida_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='ordenes_examen_emitidas',
+    )
 
     class Meta:
         db_table = 'OrdenExamen'
@@ -423,17 +428,51 @@ class OrdenExamen(DocumentoDeConsulta, ModeloBase):
     def __str__(self):
         return f'Orden de examen · {self.persona} · {self.fecha:%d/%m/%Y}'
 
+    @property
+    def emitida(self):
+        return self.fecha_emision is not None
+
+    @property
+    def profesional_emisor(self):
+        return self.emitida_por if self.emitida_por_id else super().profesional_emisor
+
+    @property
+    def examenes_por_destino(self):
+        grupos = {destino: [] for destino in DetalleOrdenExamen.Destino.values}
+        for detalle in self.detalles.all():
+            if detalle.activo:
+                grupos[detalle.destino].append(detalle.tipo_examen)
+        return grupos
+
 
 class DetalleOrdenExamen(ModeloBase):
+    class Destino(models.TextChoices):
+        HISTORICO = 'historico', 'Texto libre'
+        PROSALUD = 'prosalud', 'En ProSalud'
+        EXTERNO = 'externo', 'Fuera de ProSalud'
+
     orden = models.ForeignKey(
         OrdenExamen, on_delete=models.PROTECT, related_name='detalles',
     )
     tipo_examen = models.CharField(max_length=150)
+    destino = models.CharField(max_length=12, choices=Destino.choices, default=Destino.HISTORICO)
+    examen_catalogo = models.ForeignKey(
+        'laboratorio.TipoExamen', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='detalles_orden',
+    )
 
     class Meta:
         db_table = 'DetalleOrdenExamen'
         verbose_name = 'detalle de orden de examen'
         verbose_name_plural = 'detalles de orden de examen'
+        ordering = ['pk']
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(destino='prosalud', examen_catalogo__isnull=False)
+                           | models.Q(destino__in=('historico', 'externo'), examen_catalogo__isnull=True)),
+                name='destino_y_catalogo_orden_examen',
+            ),
+        ]
 
     def __str__(self):
         return self.tipo_examen

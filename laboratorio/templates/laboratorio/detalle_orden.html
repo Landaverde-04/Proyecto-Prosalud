@@ -1,0 +1,65 @@
+{% extends 'core/base.html' %}
+
+{% block titulo %}Orden #{{ orden.pk }} - Laboratorio{% endblock %}
+
+{% block contenido %}
+<a href="{% url 'laboratorio:cola' %}{% if solicitud %}?estado=recibidas{% endif %}"
+   class="text-decoration-none small d-inline-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+    {% if solicitud %}Volver a recibidas{% else %}Volver a por recibir{% endif %}
+</a>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+    <h1 class="h4 fw-semibold mb-0">Orden #{{ orden.pk }}</h1>
+    {% if solicitud %}<span class="badge text-bg-success">Recibida</span>
+    {% else %}<span class="badge text-bg-secondary">Por recibir</span>{% endif %}
+</div>
+<p class="h6 text-break mb-3">{{ orden.persona }}</p>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Médico referente</dt>
+            <dd class="col-sm-8">{{ orden.nombre_profesional }}</dd>
+            <dt class="col-sm-4">Fecha y hora de envío</dt>
+            <dd class="col-sm-8">{{ orden.fecha_emision|date:'d/m/Y H:i' }}</dd>
+            {% if solicitud %}
+            <dt class="col-sm-4">Fecha y hora de recepción</dt>
+            <dd class="col-sm-8">{{ solicitud.fecha_creacion|date:'d/m/Y H:i' }}</dd>
+            {% if solicitud.creado_por %}
+            <dt class="col-sm-4">Recibió</dt>
+            <dd class="col-sm-8">{{ solicitud.creado_por.get_full_name|default:solicitud.creado_por.username }}</dd>
+            {% endif %}
+            {% endif %}
+            {% if orden.indicaciones %}
+            <dt class="col-sm-4">Indicaciones</dt>
+            <dd class="col-sm-8 mb-0">{{ orden.indicaciones|linebreaksbr }}</dd>
+            {% endif %}
+        </dl>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Exámenes en ProSalud</div>
+    <ul class="list-group list-group-flush">
+        {% if solicitud %}
+        {% for examen in examenes %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>{{ examen.detalle_orden.tipo_examen }}</span>
+            <span class="badge text-bg-secondary">{{ examen.get_estado_display }}</span>
+        </li>
+        {% endfor %}
+        {% else %}
+        {% for examen in orden.detalles_prosalud %}<li class="list-group-item">{{ examen.tipo_examen }}</li>{% endfor %}
+        {% endif %}
+    </ul>
+</div>
+
+{% if not solicitud and perms.laboratorio.add_solicitudlaboratorio %}
+<form method="post" action="{% url 'laboratorio:recibir_orden' orden.pk %}">
+    {% csrf_token %}
+    {% include 'core/campo_clinica.html' %}
+    <button type="submit" class="btn btn-primary">Confirmar recepción</button>
+</form>
+{% endif %}
+{% endblock %}
