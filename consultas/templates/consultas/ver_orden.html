@@ -8,18 +8,64 @@
 
 <div class="d-flex flex-wrap justify-content-between gap-3 align-items-center my-3">
     <div>
-        <h1 class="h4 mb-1">Orden de exámenes</h1>
+        <h1 class="h4 mb-1">
+            Orden de exámenes
+            {% if not orden.emitida %}<span class="badge text-bg-secondary ms-1">Borrador</span>{% endif %}
+        </h1>
         <p class="text-muted mb-0">
             {{ orden.persona }} · {{ orden.fecha|date:'d/m/Y' }}
         </p>
     </div>
+    {% if orden.emitida %}
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'consultas:pdf_orden' orden.pk %}?descargar=1">Descargar PDF</a>
+    {% endif %}
 </div>
 
 {% include "consultas/consulta_origen.html" with consulta=orden.consulta %}
 
-<iframe class="documento-pdf" title="Orden de exámenes"
-        src="{% url 'consultas:pdf_orden' orden.pk %}"></iframe>
+{% if orden.emitida %}
+    <div class="small mb-3">{% include 'consultas/examenes_de_orden.html' %}</div>
+    <iframe class="documento-pdf" title="Orden de exámenes"
+            src="{% url 'consultas:pdf_orden' orden.pk %}"></iframe>
+{% elif form_orden %}
+    <form method="post" action="{% url 'consultas:editar_borrador_orden' orden.pk %}" class="card card-body">
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ version }}">
+        {% include 'consultas/campos_orden.html' %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" class="btn btn-primary">Guardar borrador</button>
+            <a href="{% url 'consultas:ver_orden' orden.pk %}" class="btn btn-outline-secondary">Volver al borrador</a>
+        </div>
+    </form>
+{% else %}
+    <div class="card card-body mb-3">
+        {% include 'consultas/examenes_de_orden.html' %}
+        {% if orden.indicaciones %}
+        <p class="small mb-0 mt-3"><strong>Indicaciones:</strong> {{ orden.indicaciones|linebreaksbr }}</p>
+        {% endif %}
+    </div>
+    {% if puede_gestionar %}
+    {% with destinos=orden.examenes_por_destino %}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="?editar=1" class="btn btn-outline-secondary">Editar borrador</a>
+        <form method="post" action="{% url 'consultas:emitir_orden' orden.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="version" value="{{ version }}">
+            <button type="submit" class="btn btn-primary">
+                {% if destinos.prosalud %}Enviar a Laboratorio{% else %}Emitir orden para imprimir{% endif %}
+            </button>
+        </form>
+    </div>
+    <p class="small text-muted mt-2">
+        {% if destinos.prosalud %}Al enviar, los exámenes de ProSalud entran en la cola. El PDF incluye la orden completa.
+        {% else %}Al emitir, el PDF queda disponible para impresión.{% endif %}
+    </p>
+    {% endwith %}
+    {% endif %}
+{% endif %}
 
-<p class="small text-muted mt-2">La vista muestra el mismo PDF que puede descargar e imprimir.</p>
+{% endblock %}
 
+{% block scripts_extra %}
+{% if form_orden %}<script src="{% static 'consultas/js/examenes-catalogo.js' %}"></script>{% endif %}
 {% endblock %}

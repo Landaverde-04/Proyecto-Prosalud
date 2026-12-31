@@ -274,10 +274,6 @@ def generar_pdf_orden(orden, borrador=False, plantilla=False):
     Orden de examenes (HU-EXP-20). Mismo papel de la clinica que los demas
     documentos: encabezado, parrafo corrido, expedicion y firma.
 
-    Version sencilla acordada con Samuel el 21/09/2026: los examenes y las
-    indicaciones, nada mas. El detalle por tipo de examen llegara con el
-    modulo de Laboratorio.
-
     Con `plantilla=True`, la misma orden en blanco (HU-EXP-27), con espacio
     para varios examenes y para las indicaciones.
     """
@@ -290,13 +286,25 @@ def generar_pdf_orden(orden, borrador=False, plantilla=False):
                  f'exámenes: {LINEA_LARGA} {LINEA_LARGA}. Indicaciones: {LINEA_LARGA}.')
     else:
         paciente = str(orden.persona)
-        examenes = ', '.join(d.tipo_examen for d in orden.detalles.filter(activo=True))
-        texto = (f'EL INFRASCRITO MÉDICO, {seguro(orden.nombre_profesional)}, por medio de la '
-                 f'presente, SOLICITA que a {relleno(paciente)} le sean realizados los '
-                 f'siguientes exámenes: {relleno(examenes)}.')
+        grupos = orden.examenes_por_destino
+        encabezado = (f'EL INFRASCRITO MÉDICO, {seguro(orden.nombre_profesional)}, por medio de la '
+                      f'presente, SOLICITA que a {relleno(paciente)} le sean realizados los '
+                      'siguientes exámenes:')
+        if grupos['prosalud'] or grupos['externo']:
+            historia.append(Paragraph(encabezado, cuerpo))
+            for grupo, titulo in (('prosalud', 'Exámenes en ProSalud'),
+                                  ('externo', 'Exámenes para realizar fuera de ProSalud'),
+                                  ('historico', 'Exámenes solicitados')):
+                if grupos[grupo]:
+                    nombres = relleno(', '.join(grupos[grupo]))
+                    historia += [Spacer(1, 8), Paragraph(f'<b>{titulo}:</b> {nombres}', cuerpo)]
+            texto = ''
+        else:
+            texto = f"{encabezado} {relleno(', '.join(grupos['historico']))}."
         if orden.indicaciones:
-            texto += f' Indicaciones: {relleno(orden.indicaciones)}.'
-    historia.append(Paragraph(texto, cuerpo))
+            texto = f'{texto} Indicaciones: {relleno(orden.indicaciones)}.'.strip()
+    if texto:
+        historia.append(Paragraph(texto, cuerpo))
     historia += [Spacer(1, 18), _expedicion(orden, estilos, es_prosalud, plantilla)]
     historia.append(_firma(orden, estilos))
     pdf.build(historia, onFirstPage=_pie_borrador(borrador), onLaterPages=_pie_borrador(borrador))

@@ -377,7 +377,7 @@ def atender_consulta(request, consulta_id):
         'aplicaciones': consulta.aplicaciones.filter(activo=True).order_by('-pk'),
         'form_aplicacion': AplicacionForm(),
         'ordenes': consulta.ordenes_examen.filter(activo=True).prefetch_related('detalles').order_by('-pk'),
-        'form_orden': OrdenExamenForm(),
+        'form_orden': OrdenExamenForm(usa_laboratorio=consulta.expediente.clinica.usa_laboratorio),
         'receta': getattr(consulta, 'receta', None),
         'form_receta': RecetaForm(),
         'antecedentes': consulta.expediente.antecedentes.filter(activo=True),
@@ -1011,10 +1011,29 @@ def marcar_aplicacion(request, aplicacion_id):
 
 
 # --------------------------------------------------------------------------
-# HU-EXP-20 -- ordenes de examen. Version sencilla (21/09/2026): tipos de
-# examen e indicaciones. Se crean desde la consulta, como los demas
-# documentos; la orden suelta llegara con el modulo de Laboratorio.
+# Ordenes de examen emitidas desde consulta. En ProSalud primero se guardan como borrador.
 # --------------------------------------------------------------------------
+
+def guardar_detalles_orden(orden, datos, usuario, usa_laboratorio):
+    internos = [
+        DetalleOrdenExamen(
+            orden=orden, tipo_examen=examen.nombre, examen_catalogo=examen,
+            destino=DetalleOrdenExamen.Destino.PROSALUD,
+            creado_por=usuario, modificado_por=usuario,
+        )
+        for examen in datos.get('examenes_internos', [])
+    ]
+    destino_texto = (DetalleOrdenExamen.Destino.EXTERNO if usa_laboratorio
+                     else DetalleOrdenExamen.Destino.HISTORICO)
+    texto_libre = [
+        DetalleOrdenExamen(
+            orden=orden, tipo_examen=nombre, destino=destino_texto,
+            creado_por=usuario, modificado_por=usuario,
+        )
+        for nombre in datos['examenes']
+    ]
+    DetalleOrdenExamen.objects.bulk_create(internos + texto_libre)
+
 
 @require_POST
 @never_cache
@@ -1023,7 +1042,8 @@ def marcar_aplicacion(request, aplicacion_id):
                       'consultas.add_ordenexamen'), raise_exception=True)
 def agregar_orden(request, consulta_id):
     consulta = consulta_para_documento(request, consulta_id)
-    form = OrdenExamenForm(request.POST)
+    usa_laboratorio = consulta.expediente.clinica.usa_laboratorio
+    form = OrdenExamenForm(request.POST, usa_laboratorio=usa_laboratorio)
     if not form.is_valid():
         messages.error(request, 'Revise los datos de la orden: %s' %
                        '; '.join(e for errores in form.errors.values() for e in errores))
@@ -1032,27 +1052,76 @@ def agregar_orden(request, consulta_id):
             orden = OrdenExamen.objects.create(
                 persona=consulta.expediente.persona, consulta=consulta,
                 indicaciones=form.cleaned_data['indicaciones'],
-                # Mismo criterio que el resto: el nombre se congela al emitir.
                 doctor_nombre=request.user.get_full_name() or request.user.username,
+                fecha_emision=None if usa_laboratorio else timezone.now(),
+                emitida_por=None if usa_laboratorio else request.user,
                 creado_por=request.user, modificado_por=request.user,
             )
-            DetalleOrdenExamen.objects.bulk_create([
-                DetalleOrdenExamen(orden=orden, tipo_examen=tipo,
-                                  creado_por=request.user, modificado_por=request.user)
-                for tipo in form.cleaned_data['examenes']
-            ])
+            guardar_detalles_orden(orden, form.cleaned_data, request.user, usa_laboratorio)
+        if usa_laboratorio:
+            messages.success(request, 'Borrador guardado.')
+            return redirect('consultas:ver_orden', orden_id=orden.pk)
         messages.success(request, 'Orden de exámenes agregada a la consulta.')
     destino = 'ver_consulta' if consulta.cerrada else 'atender_consulta'
     return redirect(f'consultas:{destino}', consulta_id=consulta.pk)
 
 
-def orden_autorizada(request, orden_id):
-    orden = get_object_or_404(
-        OrdenExamen.objects.select_related('creado_por', 'persona', 'consulta__doctor',
-                                          'consulta__expediente__clinica'),
-        pk=orden_id, activo=True)
+def orden_autorizada(request, orden_id, bloquear=False):
+    ordenes = OrdenExamen.objects.select_related(
+        'creado_por', 'emitida_por', 'persona', 'consulta__doctor', 'consulta__expediente__clinica',
+    ).prefetch_related('detalles')
+    if bloquear:
+        ordenes = ordenes.select_for_update(of=('self',))
+    orden = get_object_or_404(ordenes, pk=orden_id, activo=True, consulta__isnull=False)
     expediente_autorizado(request, orden.consulta.expediente_id)
     return orden
+
+
+def puede_gestionar_borrador(usuario, orden):
+    return (
+        usuario.has_perm('consultas.add_ordenexamen')
+        and (orden.creado_por_id == usuario.pk or usuario.has_perm('auth.change_group'))
+        and orden.consulta.expediente.clinica.usa_laboratorio
+        and orden.consulta.activo
+        and not orden.consulta.retirada
+    )
+
+
+def orden_para_gestionar(request, orden_id):
+    orden = orden_autorizada(request, orden_id, bloquear=True)
+    if not puede_gestionar_borrador(request.user, orden):
+        raise PermissionDenied
+    return orden
+
+
+def formulario_borrador(orden):
+    return OrdenExamenForm(usa_laboratorio=True, initial={
+        'examenes_internos': [
+            detalle.examen_catalogo_id for detalle in orden.detalles.all()
+            if detalle.activo and detalle.destino == DetalleOrdenExamen.Destino.PROSALUD
+        ],
+        'examenes': '\n'.join(orden.examenes_por_destino['externo']),
+        'indicaciones': orden.indicaciones,
+    })
+
+
+def contexto_orden(request, orden, formulario=None):
+    return {
+        'orden': orden,
+        'form_orden': formulario,
+        'puede_gestionar': not orden.emitida and puede_gestionar_borrador(request.user, orden),
+        'version': orden.fecha_modificacion.isoformat(),
+    }
+
+
+def borrador_vigente(request, orden):
+    if orden.emitida:
+        messages.info(request, 'Esta orden ya fue emitida.')
+        return False
+    if request.POST.get('version') != orden.fecha_modificacion.isoformat():
+        messages.warning(request, 'El borrador cambió. Revise la versión actual antes de continuar.')
+        return False
+    return True
 
 
 @never_cache
@@ -1062,7 +1131,7 @@ def lista_ordenes(request, expediente_id):
     expediente = expediente_autorizado(request, expediente_id)
     ordenes = OrdenExamen.objects.filter(
         consulta__expediente=expediente, activo=True,
-    ).select_related('creado_por', 'consulta__doctor').prefetch_related('detalles').order_by('-fecha', '-pk')
+    ).select_related('creado_por', 'emitida_por', 'consulta__doctor').prefetch_related('detalles').order_by('-fecha', '-pk')
     return render(request, 'consultas/lista_ordenes.html', {
         'expediente': expediente, 'pagina': paginar(ordenes, request),
     })
@@ -1072,7 +1141,63 @@ def lista_ordenes(request, expediente_id):
 @login_required
 @permission_required(('pacientes.view_expediente', 'consultas.view_ordenexamen'), raise_exception=True)
 def ver_orden(request, orden_id):
-    return render(request, 'consultas/ver_orden.html', {'orden': orden_autorizada(request, orden_id)})
+    orden = orden_autorizada(request, orden_id)
+    contexto = contexto_orden(request, orden)
+    if contexto['puede_gestionar'] and request.GET.get('editar') == '1':
+        contexto['form_orden'] = formulario_borrador(orden)
+    return render(request, 'consultas/ver_orden.html', contexto)
+
+
+@require_POST
+@never_cache
+@login_required
+@permission_required(('pacientes.view_expediente', 'consultas.view_ordenexamen',
+                      'consultas.add_ordenexamen'), raise_exception=True)
+def editar_borrador_orden(request, orden_id):
+    with transaction.atomic():
+        orden = orden_para_gestionar(request, orden_id)
+        if not borrador_vigente(request, orden):
+            return redirect('consultas:ver_orden', orden_id=orden.pk)
+        formulario = OrdenExamenForm(request.POST, usa_laboratorio=True)
+        if not formulario.is_valid():
+            return render(request, 'consultas/ver_orden.html', contexto_orden(request, orden, formulario))
+        orden.detalles.all().delete()
+        guardar_detalles_orden(orden, formulario.cleaned_data, request.user, usa_laboratorio=True)
+        orden.indicaciones = formulario.cleaned_data['indicaciones']
+        orden.modificado_por = request.user
+        orden.save(update_fields=['indicaciones', 'modificado_por', 'fecha_modificacion'])
+    messages.success(request, 'Borrador actualizado.')
+    return redirect('consultas:ver_orden', orden_id=orden.pk)
+
+
+@require_POST
+@never_cache
+@login_required
+@permission_required(('pacientes.view_expediente', 'consultas.view_ordenexamen',
+                      'consultas.add_ordenexamen'), raise_exception=True)
+def emitir_orden(request, orden_id):
+    with transaction.atomic():
+        orden = orden_para_gestionar(request, orden_id)
+        if not borrador_vigente(request, orden):
+            return redirect('consultas:ver_orden', orden_id=orden.pk)
+
+        detalles = orden.detalles.filter(activo=True)
+        internos = detalles.filter(destino=DetalleOrdenExamen.Destino.PROSALUD)
+        if not detalles.exists() or internos.filter(examen_catalogo__activo=False).exists():
+            messages.error(request, 'Revise los exámenes del borrador antes de emitirlo.')
+            return redirect('consultas:ver_orden', orden_id=orden.pk)
+
+        orden.fecha_emision = timezone.now()
+        orden.fecha = timezone.localdate(orden.fecha_emision)
+        orden.emitida_por = request.user
+        orden.doctor_nombre = request.user.get_full_name() or request.user.username
+        orden.modificado_por = request.user
+        orden.save(update_fields=[
+            'fecha_emision', 'fecha', 'emitida_por', 'doctor_nombre', 'modificado_por', 'fecha_modificacion',
+        ])
+        enviada = internos.exists()
+    messages.success(request, 'Orden enviada a Laboratorio.' if enviada else 'Orden emitida para impresión.')
+    return redirect('consultas:ver_orden', orden_id=orden.pk)
 
 
 @never_cache
@@ -1081,6 +1206,8 @@ def ver_orden(request, orden_id):
 @permission_required(('pacientes.view_expediente', 'consultas.view_ordenexamen'), raise_exception=True)
 def pdf_orden(request, orden_id):
     orden = orden_autorizada(request, orden_id)
+    if not orden.emitida:
+        raise Http404('El PDF está disponible después de emitir la orden.')
     respuesta = HttpResponse(generar_pdf_orden(orden), content_type='application/pdf')
     modo = 'attachment' if request.GET.get('descargar') == '1' else 'inline'
     respuesta['Content-Disposition'] = f'{modo}; filename="orden-examenes-{orden.pk}.pdf"'

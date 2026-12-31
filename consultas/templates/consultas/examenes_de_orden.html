@@ -1,0 +1,5 @@
+{% with destinos=orden.examenes_por_destino %}
+    {% if destinos.prosalud %}<div><span class="fw-semibold">En ProSalud:</span> {{ destinos.prosalud|join:', ' }}</div>{% endif %}
+    {% if destinos.externo %}<div><span class="fw-semibold">Fuera de ProSalud:</span> {{ destinos.externo|join:', ' }}</div>{% endif %}
+    {% if destinos.historico %}<div>{{ destinos.historico|join:', ' }}</div>{% endif %}
+{% endwith %}

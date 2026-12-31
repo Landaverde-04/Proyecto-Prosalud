@@ -1,0 +1,42 @@
+{% if form_orden.non_field_errors %}
+<div class="alert alert-danger py-2 mb-3">{{ form_orden.non_field_errors }}</div>
+{% endif %}
+<div class="row g-3">
+    {% if form_orden.examenes_internos %}
+    <fieldset class="col-12">
+        <legend class="form-label small fw-semibold">{{ form_orden.examenes_internos.label }}</legend>
+        <details class="border rounded p-2" data-catalogo-examenes {% if form_orden.examenes_internos.errors %}open{% endif %}>
+            <summary class="text-break" data-resumen-catalogo>Seleccionar exámenes</summary>
+            <div class="my-2" hidden data-buscador-catalogo>
+                <label for="buscar-tipo-examen" class="visually-hidden">Buscar en el catálogo</label>
+                <input type="search" id="buscar-tipo-examen" class="form-control form-control-sm"
+                       placeholder="Buscar examen" autocomplete="off">
+            </div>
+            <div class="mt-2">
+                {% for opcion in form_orden.examenes_internos %}
+                <div class="form-check" data-opcion-examen>
+                    {{ opcion.tag }}
+                    <label class="form-check-label" for="{{ opcion.id_for_label }}">{{ opcion.choice_label }}</label>
+                </div>
+                {% empty %}
+                <p class="small text-muted mb-0">No hay exámenes activos en el catálogo.</p>
+                {% endfor %}
+                <p class="small text-muted mb-0" data-sin-examenes hidden>No hay coincidencias.</p>
+            </div>
+        </details>
+        {{ form_orden.examenes_internos.errors }}
+    </fieldset>
+    {% endif %}
+    <div class="col-12">
+        <label for="{{ form_orden.examenes.id_for_label }}" class="form-label small fw-semibold">
+            {{ form_orden.examenes.label }}
+        </label>
+        {{ form_orden.examenes }}
+        {{ form_orden.examenes.errors }}
+    </div>
+    <div class="col-12">
+        <label for="{{ form_orden.indicaciones.id_for_label }}" class="form-label small fw-semibold">Indicaciones</label>
+        {{ form_orden.indicaciones }}
+        {{ form_orden.indicaciones.errors }}
+    </div>
+</div>

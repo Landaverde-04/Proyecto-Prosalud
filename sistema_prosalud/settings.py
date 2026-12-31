@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'consultas',
     'estetica',
     'inventario',
+    'laboratorio',
 ]
 
 MIDDLEWARE = [

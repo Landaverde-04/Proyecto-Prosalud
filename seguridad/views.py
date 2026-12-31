@@ -33,6 +33,7 @@ _APPS_ES = {
     'pacientes': 'Pacientes',
     'consultas': 'Consultas',
     'inventario': 'Inventario',
+    'laboratorio': 'Laboratorio',
 }
 
 _MODELOS_ES = {

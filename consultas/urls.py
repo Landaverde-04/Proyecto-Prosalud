@@ -30,6 +30,8 @@ urlpatterns = [
     path('expediente/<int:expediente_id>/examenes/', views.lista_ordenes, name='lista_ordenes'),
     path('<int:consulta_id>/examenes/', views.agregar_orden, name='agregar_orden'),
     path('examenes/<int:orden_id>/', views.ver_orden, name='ver_orden'),
+    path('examenes/<int:orden_id>/editar/', views.editar_borrador_orden, name='editar_borrador_orden'),
+    path('examenes/<int:orden_id>/emitir/', views.emitir_orden, name='emitir_orden'),
     path('examenes/<int:orden_id>/pdf/', views.pdf_orden, name='pdf_orden'),
 
     # Aplicaciones y servicios -- HU-EXP-21
